@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e0e11">
+<title>Sleeve — rate albums</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><span class="logo">Sleeve</span>
+<form class="sf" id="sf"><button type="button" id="si" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><input id="qi" placeholder="Search albums or artists" autocomplete="off"></form>
+<button id="mb" class="mag" aria-label="Account">Sign in</button></header>
+<nav class="tabs"><span id="pill"></span><button class="tab on" data-t="discover">Discover</button><button class="tab" data-t="rated">Rated</button><button class="tab" data-t="hearts">Hearts</button></nav>
+<main id="grid"></main>
+<div id="sheet"></div>
+<div id="menu"><b id="mn"></b><div class="mr"><span>Compact grid</span><button class="tg" id="tgc" role="switch" aria-checked="false" aria-label="Compact grid"><i></i></button></div><button class="btn" id="so"><span class="lb">Sign out</span></button></div>
+<div id="auth"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body></html>
