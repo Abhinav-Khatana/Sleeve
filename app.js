@@ -61,7 +61,7 @@ $('#tgc').onclick=e=>{const t=e.currentTarget,on=t.getAttribute('aria-checked')!
 $('#so').onclick=async()=>{await sb.auth.signOut();$('#menu').classList.remove('on');toast('Signed out')};
 
 /* grid: skeleton handoff + velocity tilt */
-async function load(){
+async function load(){feed();
  const g=$('#grid');g.innerHTML=Array(8).fill('<div class="card sk"><div class="cv"></div><b></b><i></i></div>').join('');
  try{
   if(tab==='discover'){const r=await(await fetch('https://itunes.apple.com/search?media=music&entity=album&limit=30&term='+encodeURIComponent(q||seeds[Math.floor(Math.random()*seeds.length)]))).json();
@@ -69,7 +69,7 @@ async function load(){
   else if(!user){g.innerHTML=empty('Sign in to see your '+(tab==='rated'?'rated':'hearted')+' albums.',1);return}
   else cur=await(tab==='rated'?DB.rated():DB.hearts());
  }catch(e){g.innerHTML=empty(esc(e.message||'Could not load albums.'));return}
- g.innerHTML=cur.length?cur.map((a,i)=>`<button class="card" data-i="${i}"><div class="cv"><img src="${esc(a.art)}" alt="" onload="this.classList.add('ok')"></div><b>${esc(a.name)}</b><i>${esc(a.artist)}</i></button>`).join(''):empty(tab==='discover'?'No albums found. Try another search.':'Nothing here yet — rate or heart an album.');
+ g.innerHTML=cur.length?cur.map((a,i)=>`<button class="card" data-i="${i}" style="--i:${Math.min(i,12)}"><div class="cv"><img src="${esc(a.art)}" alt="" onload="this.classList.add('ok')"></div><b>${esc(a.name)}</b><i>${esc(a.artist)}</i></button>`).join(''):empty(tab==='discover'?'No albums found. Try another search.':'Nothing here yet — rate or heart an album.');
 }
 let lp={x:0,y:0,t:0};const cl=v=>Math.max(-14,Math.min(14,v));
 $('#grid').addEventListener('pointermove',e=>{const c=e.target.closest('.card');if(!c)return;const n=performance.now(),dt=Math.max(n-lp.t,8),vx=(e.clientX-lp.x)/dt,vy=(e.clientY-lp.y)/dt;lp={x:e.clientX,y:e.clientY,t:n};c.style.transform=`perspective(600px) rotateY(${cl(vx*8)}deg) rotateX(${cl(-vy*8)}deg)`;clearTimeout(c._t);c._t=setTimeout(()=>c.style.transform='',120)});
@@ -87,14 +87,19 @@ async function openAlbum(a){
  const tracks=lk.results.filter(x=>x.wrapperType==='track'),R=d.ratings,AV=d.avg;let faved=d.fav;
  const at=k=>AV[k]&&AV[k][1]?'★ '+(AV[k][0]/AV[k][1]).toFixed(1)+' ('+AV[k][1]+')':'';
  const stars=k=>`<span class="st" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${n} stars" class="${n<=(R[k]||0)?'f':''}">★</button>`).join('')}</span>`;
- const cmH=c=>`<div class="cm fade"><b>${esc(c.name)}</b> <small>${new Date(c.t).toLocaleDateString()}</small><p>${esc(c.body)}</p>${c.own?`<button type="button" class="hold" data-id="${c.id}"><span></span><em>Hold to delete</em></button>`:''}</div>`;
+ const cmH=c=>`<div class="cm fade" data-t="${new Date(c.t).getTime()}"><b>${esc(c.name)}</b> <small>${new Date(c.t).toLocaleDateString()}</small><p>${esc(c.body)}</p>${c.own?`<div class="ca"><button type="button" class="ed" data-id="${c.id}">Edit</button><button type="button" class="hold" data-id="${c.id}"><span></span><em>Hold to delete</em></button></div>`:''}</div>`;
  const sbx=$('#sb');sbx.className='fade';
  sbx.innerHTML=`<div class="top"><img src="${esc(a.art)}" alt=""><div style="flex:1;min-width:0"><h1>${esc(a.name)}</h1><p class="mu">${esc(a.artist)}</p><small data-a="">${at('')}</small></div><button id="ht" class="${faved?'on':''}" aria-label="Heart album"><svg viewBox="0 0 24 24"><defs><clipPath id="hc"><path d="${HP}"/></clipPath></defs><g clip-path="url(#hc)"><g class="lq"><path d="M-24 3q6-3 12 0t12 0t12 0t12 0V30H-24z"/></g></g><path class="ol" d="${HP}"/></svg></button></div>
  <div class="row"><span>Your album rating</span>${stars('')}</div>
  <h2>Tracks</h2>${tracks.length?tracks.map(t=>{const k=String(t.trackId);return`<div class="tr"><span class="n">${t.trackNumber}</span><span class="tn">${esc(t.trackName)}</span><small data-a="${k}">${at(k)}</small>${stars(k)}</div>`}).join(''):'<p class="mu">No tracklist available.</p>'}
- <h2>Comments</h2><form class="cf"><textarea class="in" name="b" rows="2" maxlength="1000" placeholder="What did you think?"></textarea><button class="btn" type="submit"><span class="bar"></span><span class="lb">Post comment</span></button></form><div id="cms">${d.comments.map(cmH).join('')}</div>`;
+ <h2>Comments</h2><div><button type="button" class="srt on" data-s="new">Newest</button><button type="button" class="srt" data-s="old">Oldest</button></div><form class="cf" style="margin-top:12px"><textarea class="in" name="b" rows="2" maxlength="1000" placeholder="What did you think?"></textarea><button class="btn" type="submit"><span class="bar"></span><span class="lb">Post comment</span></button></form><div id="cms">${d.comments.map(cmH).join('')}</div>`;
  s.onclick=async e=>{
   const b=e.target.closest('.st button'),h=e.target.closest('#ht');
+  const so=e.target.closest('.srt');if(so){document.querySelectorAll('.srt').forEach(x=>x.classList.toggle('on',x===so));const l=$('#cms');[...l.children].sort((x,y)=>so.dataset.s==='old'?x.dataset.t-y.dataset.t:y.dataset.t-x.dataset.t).forEach(n=>l.appendChild(n))}
+  const ed=e.target.closest('.ed');if(ed){const c=ed.closest('.cm'),p=c.querySelector('p');c.dataset.old=p.textContent;c.querySelector('.ca').hidden=true;p.outerHTML=`<div class="ef"><textarea class="in" maxlength="1000" rows="3">${esc(c.dataset.old)}</textarea><div><button type="button" class="btn es"><span class="lb">Save</span></button> <button type="button" class="lnk ec">Cancel</button></div></div>`}
+  const ec=e.target.closest('.ec'),es=e.target.closest('.es');
+  if(ec)endEdit(ec.closest('.cm'),ec.closest('.cm').dataset.old);
+  if(es){const c=es.closest('.cm'),v=c.querySelector('textarea').value.trim();if(v){try{await DB.editComment(c.querySelector('.ed').dataset.id,v);endEdit(c,v)}catch(er){toast(er.message)}}}
   if(b){if(!user)return openAuth();const k=b.parentNode.dataset.k,old=R[k]||0;let v;
    try{v=await DB.rate(a,k,+b.dataset.n,old)}catch(er){return toast(er.message)}
    const x=AV[k]=AV[k]||[0,0];x[0]-=old;if(old)x[1]--;if(v){x[0]+=v;x[1]++;R[k]=v}else delete R[k];
@@ -103,4 +108,27 @@ async function openAlbum(a){
  };
  s.onsubmit=e=>{e.preventDefault();if(!user)return openAuth();const f=e.target,body=f.b.value.trim();if(!body)return;prog(f.querySelector('.btn'),async()=>{const c=await DB.addComment(a,body);f.b.value='';$('#cms').insertAdjacentHTML('afterbegin',cmH(c));return true},'Posted')};
 }
+/* feed: top rated + latest comments */
+let fd=[];
+async function feed(){
+ const f=$('#feed');if(tab!=='discover'||q){f.innerHTML='';return}
+ let top=[],lt=[];try{[top,lt]=await Promise.all([DB.top(),DB.latest()])}catch{f.innerHTML='';return}
+ fd=[...top,...lt.map(x=>x.album)];
+ f.innerHTML=(top.length?`<h2>Top rated on Sleeve</h2><div class="rail">${top.map((a,i)=>`<button class="card" data-f="${i}"><div class="cv"><img src="${esc(a.art)}" alt="" onload="this.classList.add('ok')"></div><b>${esc(a.name)}</b><i>★ ${a.avg.toFixed(1)} · ${a.n}</i></button>`).join('')}</div>`:'')+(lt.length?`<h2>Latest comments</h2>${lt.map((c,i)=>`<button class="lc" data-f="${top.length+i}"><img src="${esc(c.album.art)}" alt=""><span><b>${esc(c.name)}</b> on ${esc(c.album.name)}<br><small>${esc(c.body.slice(0,90))}</small></span></button>`).join('')}`:'')+(top.length||lt.length?'<h2>Browse</h2>':'');
+}
+$('#feed').addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(c)openAlbum(fd[c.dataset.f])});
+/* comment edit end */
+function endEdit(c,t){c.querySelector('.ef').outerHTML=`<p>${esc(t)}</p>`;c.querySelector('.ca').hidden=false}
+/* profile */
+async function openProfile(){
+ const s=$('#sheet');s.classList.add('on');document.body.style.overflow='hidden';s.scrollTop=0;s.onclick=null;s.onsubmit=null;
+ s.innerHTML='<div class="sh"><button class="x" onclick="closeAlbum()">Close</button><div id="sb"><div class="sk"><b></b><b></b><b></b></div></div></div>';
+ let st;try{st=await DB.stats()}catch(e){toast(e.message);return closeAlbum()}
+ const mx=Math.max(1,...st.dist);
+ $('#sb').className='fade';
+ $('#sb').innerHTML=`<h1>${esc(uname())}</h1><p class="mu">${esc(user.email)}</p><div class="stats">${[['Albums rated',st.albums],['Tracks rated',st.tracks],['Hearts',st.hearts],['Comments',st.comments]].map(([l,v])=>`<div class="stat"><b data-n="${v}">0</b><span>${l}</span></div>`).join('')}</div><h2>Your rating habits</h2><p class="mu">Average score you give: ${st.avg?st.avg.toFixed(1)+' ★':'–'}</p><div class="dist">${st.dist.map((v,i)=>`<div><span>${i+1}★</span><i style="--w:${v/mx*70}%"></i><em>${v}</em></div>`).join('')}</div>`;
+ document.querySelectorAll('[data-n]').forEach(el=>{const t=+el.dataset.n,t0=performance.now();(function f(n){const p=Math.min((n-t0)/700,1);el.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)});
+}
+$('#pf').onclick=()=>{$('#menu').classList.remove('on');openProfile()};
+addEventListener('scroll',()=>document.querySelector('header').classList.toggle('sc',scrollY>8),{passive:true});
 glide();load();

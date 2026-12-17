@@ -25,5 +25,17 @@ const DB=(()=>{
   async addComment(a,body){need();await ensure(a);return cm(ok(await sb.from('comments').insert({album_id:a.id,body}).select(CS).single()))},
   async delComment(id){ok(await sb.from('comments').delete().eq('id',id))},
   async rated(){need();const d=ok(await sb.from('ratings').select('album_id,albums(*)').eq('user_id',uid));const m={};d.forEach(x=>{if(x.albums)m[x.album_id]=x.albums});return Object.values(m)},
-  async hearts(){need();return ok(await sb.from('favorites').select('albums(*)').eq('user_id',uid)).map(x=>x.albums).filter(Boolean)}
+  async hearts(){need();return ok(await sb.from('favorites').select('albums(*)').eq('user_id',uid)).map(x=>x.albums).filter(Boolean)},
+  async editComment(id,body){need();ok(await sb.from('comments').update({body}).eq('id',id))},
+  async stats(){need();
+   const[r,f,c]=await Promise.all([sb.from('ratings').select('album_id,track_id,score').eq('user_id',uid),sb.from('favorites').select('album_id',{count:'exact',head:true}).eq('user_id',uid),sb.from('comments').select('id',{count:'exact',head:true}).eq('user_id',uid)]);
+   const rows=ok(r),dist=[0,0,0,0,0];let tr=0,sum=0;
+   rows.forEach(v=>{dist[v.score-1]++;sum+=v.score;if(v.track_id!=='')tr++});
+   return{albums:new Set(rows.map(v=>v.album_id)).size,tracks:tr,hearts:f.count||0,comments:c.count||0,avg:rows.length?sum/rows.length:0,dist}},
+  async top(){const d=ok(await sb.from('ratings').select('album_id,score,albums(*)').eq('track_id','').limit(1000));const m={};
+   d.forEach(v=>{if(!v.albums)return;const x=m[v.album_id]=m[v.album_id]||{a:v.albums,s:0,n:0};x.s+=v.score;x.n++});
+   return Object.values(m).map(x=>({...x.a,avg:x.s/x.n,n:x.n})).sort((a,b)=>b.avg-a.avg||b.n-a.n).slice(0,10)},
+  async latest(){const c=ok(await sb.from('comments').select(CS+',album_id').order('created_at',{ascending:false}).limit(6));if(!c.length)return[];
+   const al=ok(await sb.from('albums').select('*').in('id',[...new Set(c.map(x=>x.album_id))]));const am=Object.fromEntries(al.map(a=>[a.id,a]));
+   return c.map(x=>({...cm(x),album:am[x.album_id]})).filter(x=>x.album)}
  }})();
