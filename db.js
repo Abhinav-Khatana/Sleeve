@@ -6,7 +6,7 @@ const DB=(()=>{
  const need=()=>{if(!uid)throw new Error('Sign in first')};
  const ok=r=>{if(r.error)throw r.error;return r.data};
  const ensure=async a=>ok(await sb.from('albums').upsert({id:a.id,name:a.name,artist:a.artist,art:a.art},{onConflict:'id',ignoreDuplicates:true}));
- const CS='id,body,created_at,user_id,album_id,profiles(username)';
+ const CS='id,body,created_at,user_id,album_id,profiles!user_id(username)';
  const cm=x=>({id:x.id,body:x.body,t:x.created_at,uid:x.user_id,name:x.profiles?.username||'user',own:x.user_id===uid,album_id:x.album_id});
  const cnt=async q=>(await q).count||0;
  const head=(t,col,id)=>cnt(sb.from(t).select('*',{count:'exact',head:true}).eq(col,id));
